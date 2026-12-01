@@ -34,13 +34,20 @@ Add this in your `pi.nu`.
 
 ```nushell
 $env.config = {
-  # ... dine andre indstillinger
+  # ... your other options
   hooks: {
     display_output: {
-      if ($in | describe | str contains "table") or ($in | describe | str contains "list") or ($in | describe | str contains "record") {
-        $in | to nuon --indent 2  # Her tvinger vi NUON i stedet for tabel
-      } else {
-        table # Hvis det er noget andet, så brug standard tabel-visning
+      # This hook runs in script mode (the extension spawns `nu <script.nu>`),
+      # which differs from the REPL in three ways:
+      #   1. the hook's returned value is NOT rendered — use an explicit print;
+      #   2. a reused `$in` comes back null — bind it to a variable first;
+      #   3. the hook also fires once with no input (exit) — ignore that call.
+      let v = $in
+      let k = ($v | describe)
+      if ($k | str contains "table") or ($k | str contains "list") or ($k | str contains "record") {
+        print ($v | to nuon --indent 2)
+      } else if ($k != "nothing") {
+        print ($v | table)
       }
     }
   }
